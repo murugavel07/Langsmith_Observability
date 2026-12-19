@@ -1,13 +1,22 @@
-import gradio as gr
-from dotenv import load_dotenv
 import os
 import socket
 import sys
 import urllib.request
 from pathlib import Path
+from unittest.mock import MagicMock
 
 # Ensure the project root is on sys.path so `python app/ui.py` works
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+# Shim for distutils, removed from Python 3.12 stdlib but required by Gradio 3.x
+if "distutils" not in sys.modules:
+    _distutils = MagicMock()
+    _distutils.version.StrictVersion = lambda v: v
+    sys.modules["distutils"] = _distutils
+    sys.modules["distutils.version"] = _distutils.version
+
+import gradio as gr
+from dotenv import load_dotenv
 
 # Load environment variables from .env
 load_dotenv()
