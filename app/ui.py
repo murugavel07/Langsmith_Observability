@@ -1,9 +1,20 @@
 import gradio as gr
 from dotenv import load_dotenv
 import os
+import socket
+import urllib.request
 
 # Load environment variables from .env
 load_dotenv()
+
+
+def detect_server_name():
+    """Detect EC2 via metadata service; bind to 0.0.0.0 on EC2, 127.0.0.1 locally."""
+    try:
+        urllib.request.urlopen("http://169.254.169.254/latest/meta-data/local-ipv4", timeout=2)
+        return "0.0.0.0"
+    except Exception:
+        return "127.0.0.1"
 
 from app.graph import build_workflow
 from app import config
@@ -127,5 +138,6 @@ with gr.Blocks(css=custom_css, title="Product Description Studio") as demo:
     ex_btn3.click(lambda: "Ergonomic Chair", outputs=[product_input])
 
 if __name__ == "__main__":
-    # Localhost only (127.0.0.1) — safe for local testing
-    demo.launch(server_name="127.0.0.1", server_port=7860)
+    # Dynamic IP: 0.0.0.0 on EC2 (binds all interfaces), 127.0.0.1 locally
+    server_name = detect_server_name()
+    demo.launch(server_name=server_name, server_port=7860)
