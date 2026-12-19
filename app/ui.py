@@ -1,5 +1,4 @@
 import os
-import socket
 import sys
 import urllib.request
 from pathlib import Path
@@ -23,12 +22,20 @@ load_dotenv()
 
 
 def detect_server_name():
-    """Detect EC2 via metadata service; bind to 0.0.0.0 on EC2, 127.0.0.1 locally."""
+    """Detect EC2 via metadata service; bind to local IPv4 on EC2, 127.0.0.1 locally.
+
+    Returns the actual private IPv4 on EC2 (so Gradio knows localhost is accessible
+    and external traffic via the public IP/security group still reaches the app),
+    or 127.0.0.1 for local development.
+    """
     try:
-        urllib.request.urlopen("http://169.254.169.254/latest/meta-data/local-ipv4", timeout=2)
-        return "0.0.0.0"
+        local_ip = urllib.request.urlopen(
+            "http://169.254.169.254/latest/meta-data/local-ipv4", timeout=2
+        ).read().decode().strip()
+        return local_ip
     except Exception:
         return "127.0.0.1"
+
 
 from app.graph import build_workflow
 from app import config
@@ -97,7 +104,7 @@ custom_css = """
 .success-badge { background: #d1f0c7; border: 1px solid #a3e68d; color: #166534; padding: 8px 16px; border-radius: 20px; font-family: 'Inter', sans-serif; font-size: 0.85em; margin: 5px; display: inline-block; }
 """
 
-with gr.Blocks(css=custom_css, title="Product Description Studio") as demo:
+with gr.Blocks(title="Product Description Studio") as demo:
     # Header
     gr.HTML("""
         <div class="header">
@@ -154,4 +161,4 @@ with gr.Blocks(css=custom_css, title="Product Description Studio") as demo:
 if __name__ == "__main__":
     # Dynamic IP: 0.0.0.0 on EC2 (binds all interfaces), 127.0.0.1 locally
     server_name = detect_server_name()
-    demo.launch(server_name=server_name, server_port=7860)
+    demo.launch(server_name=server_name, server_port=7860, css=custom_css, title="Product Description Studio")
