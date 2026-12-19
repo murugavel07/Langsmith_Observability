@@ -2,7 +2,12 @@ import gradio as gr
 from dotenv import load_dotenv
 import os
 import socket
+import sys
 import urllib.request
+from pathlib import Path
+
+# Ensure the project root is on sys.path so `python app/ui.py` works
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 # Load environment variables from .env
 load_dotenv()
